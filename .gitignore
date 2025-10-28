@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+.env
+*.env
+drive-credentials.json
+token.pickle
+song_cache.pkl
+temp_*
+.DS_Store
+*.log
