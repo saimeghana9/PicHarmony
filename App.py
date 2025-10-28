@@ -109,7 +109,8 @@ def analyze():
     
     try:
         # Check cache
-        cache_key = get_cache_key(file.read(), num_recommendations)
+        file_data = file.read()
+        cache_key = get_cache_key(file_data, num_recommendations)
         file.seek(0)
         
         if cache_key in analysis_cache:
@@ -117,51 +118,53 @@ def analyze():
             cached_result = analysis_cache[cache_key]
             return render_template('results.html', **cached_result, load_time=0.5)
         
-        # Save and analyze image
+        # Save uploaded image
         image_path = f"temp_{int(time.time())}_{file.filename}"
         file.save(image_path)
         
+        # Analyze image
         print("🖼️ Analyzing image...")
         image_analysis = image_analyzer.analyze_image(image_path) if image_analyzer else {
             'mood': 'neutral', 'color_tone': 'balanced', 'description': 'Analysis unavailable'
         }
         print(f"✅ Image mood: {image_analysis.get('mood', 'unknown')}")
         
+        # Get recommendations
         print("🎵 Finding music matches...")
-        recommendations = []
-        if music_recommender:
-            recommendations = music_recommender.get_recommendations(image_analysis, num_recommendations)
+        raw_recommendations = music_recommender.get_recommendations(image_analysis, num_recommendations) if music_recommender else []
         
-        if not recommendations:
+        # Fallback to sample music
+        if not raw_recommendations:
             print("⚠️ Using sample recommendations")
-            recommendations = SAMPLE_MUSIC[:num_recommendations]
+            raw_recommendations = SAMPLE_MUSIC[:num_recommendations]
         
-        print(f"✅ Found {len(recommendations)} recommendations")
+        # Safe dict conversion for template
+        recommendations = []
+        for song in raw_recommendations:
+            if not song:
+                continue
+            # Add captions and explanations
+            caption = (caption_generator.generate_caption(image_analysis, song)
+                       if caption_generator else f"Enjoy {song.get('name', 'music')} 🎵")
+            explanation = (explanation_generator.generate_explanation(image_analysis, song, caption)
+                           if explanation_generator else f"The {song.get('genre', 'music')} vibes complement your image.")
+            
+            recommendations.append({
+                'name': song.get('name', 'Unknown Track'),
+                'filename': song.get('filename', 'unknown.mp3'),
+                'drive_id': song.get('drive_id'),
+                'match_score': song.get('match_score', 0.0),
+                'match_percentage': song.get('match_percentage', 0.0),
+                'mood': song.get('mood', 'neutral'),
+                'energy': song.get('energy', 0.5),
+                'tempo': song.get('tempo', 120),
+                'genre': song.get('genre', 'unknown'),
+                'instruments': song.get('instruments', ''),
+                'caption': caption,
+                'explanation': explanation
+            })
         
-        # Generate content
-        for song in recommendations:
-            try:
-                if caption_generator:
-                    song['caption'] = caption_generator.generate_caption(image_analysis, song)
-                else:
-                    song['caption'] = f"Enjoy {song['name']} with your image 🎵"
-                
-                if explanation_generator:
-                    song['explanation'] = explanation_generator.generate_explanation(image_analysis, song, song['caption'])
-                else:
-                    song['explanation'] = f"The {song.get('genre', 'music')} vibes complement your image."
-                    
-                if song.get('drive_id'):
-                    print(f"🎵 Audio available: {song['name']}")
-                else:
-                    print(f"🔇 No audio: {song['name']}")
-                    
-            except Exception as e:
-                print(f"⚠️ Content error: {e}")
-                song['caption'] = f"Enjoy {song['name']} 🎵"
-                song['explanation'] = "This music matches your image's atmosphere."
-        
-        # Prepare image
+        # Prepare image for template
         try:
             image = Image.open(image_path)
             if image.mode in ('RGBA', 'LA'):
@@ -170,7 +173,6 @@ def analyze():
                 image = background
             elif image.mode != 'RGB':
                 image = image.convert('RGB')
-                
             image.thumbnail((180, 180))
             buffered = io.BytesIO()
             image.save(buffered, format="JPEG", quality=85)
@@ -179,13 +181,12 @@ def analyze():
             print(f"❌ Image processing error: {e}")
             img_str = ""
         
-        # Cache result
+        # Cache results
         analysis_cache[cache_key] = {
             'image_data': img_str,
             'analysis': image_analysis,
             'recommendations': recommendations
         }
-        
         if len(analysis_cache) > 10:
             analysis_cache.pop(next(iter(analysis_cache)))
         

@@ -227,33 +227,11 @@
     z-index: 1;
   }
 
-  .btn-primary::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      135deg,
-      var(--warm-orange) 0%,
-      var(--warm-pink) 100%
-    );
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    z-index: -1;
-    border-radius: 50px;
-  }
-
   .btn-primary:hover {
     transform: translateY(-3px);
     box-shadow: 0 8px 25px rgba(0, 71, 171, 0.4);
     text-decoration: none;
     color: white;
-  }
-
-  .btn-primary:hover::before {
-    opacity: 1;
   }
 
   .floral-decoration {
@@ -265,14 +243,6 @@
     font-weight: 700;
     position: relative;
     z-index: 1;
-  }
-
-  .compact-header {
-    font-family: "Dancing Script", cursive;
-    font-size: 1.5em;
-    margin: 10px 0;
-    color: var(--warm-pink);
-    font-weight: 600;
   }
 
   .quote-section {
@@ -302,14 +272,12 @@
   }
 
   @keyframes float {
-    0% {
+    0%,
+    100% {
       transform: translateY(0px);
     }
     50% {
       transform: translateY(-8px);
-    }
-    100% {
-      transform: translateY(0px);
     }
   }
 
@@ -322,26 +290,21 @@
       padding: 25px 20px;
       margin: 0 10px;
     }
-
     .app-name {
       font-size: 2em;
     }
-
     .song-header {
       flex-direction: column;
       align-items: flex-start;
       gap: 10px;
     }
-
     .song-details {
       grid-template-columns: 1fr;
     }
-
     .preview-image {
       width: 150px;
       height: 150px;
     }
-
     .section-title {
       font-size: 1.5em;
     }
@@ -384,22 +347,18 @@
       <div class="song-header">
         <h3 class="song-title">{{ song.name }}</h3>
         <div class="match-badge">
-          {{ "%.0f"|format(song.match_score * 100) }}% Harmony
+          {{ "%.0f"|format((song.match_score | default(0)) * 100) }}% Harmony
         </div>
       </div>
 
       <div class="explanation-box">
-        <strong style="color: var(--cobalt-blue); font-size: 1em"
-          >Harmony:</strong
-        >
-        <span style="font-size: 1em">{{ song.explanation }}</span>
+        <strong style="color: var(--cobalt-blue)">Harmony:</strong>
+        <span>{{ song.explanation }}</span>
       </div>
 
       <div class="caption-box">
-        <strong style="color: var(--warm-pink); font-size: 1em"
-          >Caption:</strong
-        >
-        <span style="font-size: 1em">"{{ song.caption }}"</span>
+        <strong style="color: var(--warm-pink)">Caption:</strong>
+        <span>"{{ song.caption }}"</span>
       </div>
 
       <div class="song-details">
@@ -417,7 +376,9 @@
         </div>
         <div class="song-detail">
           <span class="detail-label">Tempo</span>
-          <span class="detail-value">{{ "%.0f"|format(song.tempo) }} BPM</span>
+          <span class="detail-value"
+            >{{ "%.0f"|format(song.tempo | default(120)) }} BPM</span
+          >
         </div>
       </div>
 
@@ -433,7 +394,6 @@
           text-align: center;
           font-size: 1em;
           margin: 10px 0;
-          font-family: 'Lora', serif;
         "
       >
         🎵 Audio not available
